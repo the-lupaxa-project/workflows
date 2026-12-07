@@ -20,7 +20,7 @@ from a comprehensive CI/CD platform.
 >
 > This repository provides the shared GitHub Actions automation platform used throughout **The Lupaxa Project**.
 >
-> - **Over 45 reusable workflows** organised into **7 functional categories**.
+> - **47 reusable workflows** organised into **7 functional categories**.
 > - Shared automation used across all Lupaxa Project repositories.
 > - Consistent workflow interfaces with configurable inputs.
 > - Centralised maintenance with minimal repository duplication.
@@ -49,54 +49,55 @@ from a comprehensive CI/CD platform.
 
 The following table provides a quick overview of every reusable workflow available in this repository.
 
-| #   | Workflow                                                                    | Category               | Level        | Typical Use                                                                    |
-| :-: |:--------------------------------------------------------------------------- | :--------------------- | :----------: | :----------------------------------------------------------------------------- |
-|   1 | [C Linter](#c-linter)                                                       | Language Analysis      | Basic        | Syntax-check C sources and headers, then run cppcheck on each file.            |
-|   2 | [Citation Validator](#citation-validator)                                   | Repository Quality     | Basic        | Validate repository citation metadata before publishing.                       |
-|   3 | [Code Analysis](#code-analysis)                                             | Security               | Intermediate | Identify security vulnerabilities and code quality issues using GitHub CodeQL. |
-|   4 | [Dependabot Manager](#dependabot-manager)                                   | Repository Automation  | Intermediate | Automatically manage Dependabot Pull Requests.                                 |
-|   5 | [Dockerfile Linter](#dockerfile-linter)                                     | Language Analysis      | Basic        | Check Dockerfiles for best practices and common issues.                        |
-|   6 | [First-Time Contributor Greetings](#first-time-contributor-greetings)       | Repository Automation  | Basic        | Welcome new contributors with automated messages.                              |
-|   7 | [GitHub Actions Security](#github-actions-security)                         | Security               | Intermediate | Verify GitHub Actions workflows follow security best practices.                |
-|   8 | [GitHub Release Generator](#github-release-generator)                       | Release Management     | Advanced     | Create releases from tags with short fixed bodies (no commit dump).            |
-|   9 | [Go Linter](#go-linter)                                                     | Language Analysis      | Intermediate | Lint a Go module with golangci-lint.                                           |
-|  10 | [Go Continuous Integration (Make)](#go-continuous-integration-make)         | Continuous Integration | Intermediate | Execute Makefile-driven Go CI pipelines.                                       |
-|  11 | [JavaScript Linter](#javascript-linter)                                     | Language Analysis      | Basic        | Lint JavaScript sources with standard.                                         |
-|  12 | [JSON Validator](#json-validator)                                           | Repository Quality     | Basic        | Validate JSON configuration and data files.                                    |
-|  13 | [Link Checker](#link-checker)                                               | Repository Quality     | Intermediate | Detect broken or invalid links in documentation.                               |
-|  14 | [Makefile Linter](#makefile-linter)                                         | Repository Quality     | Basic        | Validate Makefiles and `.mk` files with checkmake and conventions.             |
-|  15 | [Markdown Linter](#markdown-linter)                                         | Repository Quality     | Basic        | Check Markdown documentation for formatting and style issues.                  |
-|  16 | [MkDocs Site Publisher](#mkdocs-site-publisher)                             | Documentation          | Advanced     | Build and publish MkDocs documentation to GitHub Pages.                        |
-|  17 | [MkDocs Site Validator](#mkdocs-site-validator)                             | Documentation          | Intermediate | Strictly build MkDocs sites and optionally lint Markdown sources.              |
-|  18 | [Mypy](#mypy)                                                               | Language Analysis      | Basic        | Type-check Python code with mypy.                                              |
-|  19 | [Perl Linter](#perl-linter)                                                 | Language Analysis      | Basic        | Analyse Perl source code for syntax and quality issues.                        |
-|  20 | [PHP Linter](#php-linter)                                                   | Language Analysis      | Basic        | Analyse PHP source code for syntax and coding issues.                          |
-|  21 | [PowerShell Linter](#powershell-linter)                                     | Language Analysis      | Basic        | Lint PowerShell scripts, modules, and manifests with PSScriptAnalyzer.         |
-|  22 | [Puppet Linter](#puppet-linter)                                             | Language Analysis      | Basic        | Validate Puppet manifests against best practices.                              |
-|  23 | [Python Code Auditor](#python-code-auditor)                                 | Language Analysis      | Basic        | Perform comprehensive static analysis of Python projects.                      |
-|  24 | [Python Continuous Integration](#python-continuous-integration)             | Continuous Integration | Advanced     | Build, lint, test and validate Python projects.                                |
-|  25 | [Python Continuous Integration (Make)](#python-continuous-integration-make) | Continuous Integration | Intermediate | Execute Makefile-driven Python CI pipelines.                                   |
-|  26 | [Python Dependency Updater](#python-dependency-updater)                     | Release Management     | Basic        | Check Python dependencies for available updates.                               |
-|  27 | [Python DocString Checker](#python-docstring-checker)                       | Language Analysis      | Basic        | Validate Python documentation strings.                                         |
-|  28 | [Python Linter](#python-linter)                                             | Language Analysis      | Basic        | Check Python source code for linting issues.                                   |
-|  29 | [Python Package Publisher](#python-package-publisher)                       | Release Management     | Intermediate | Deprecated for Trusted Publishing — inline hatch + pypi-publish instead.       |
-|  30 | [Python Security Scanner](#python-security-scanner)                         | Language Analysis      | Basic        | Scan Python projects for common security vulnerabilities.                      |
-|  31 | [Python Style Guide Checker](#python-style-guide-checker)                   | Language Analysis      | Basic        | Verify compliance with Python style guidelines.                                |
-|  32 | [Ruby Code Smell Detector](#ruby-code-smell-detector)                       | Language Analysis      | Basic        | Detect maintainability and design issues in Ruby code.                         |
-|  33 | [Ruby Linter](#ruby-linter)                                                 | Language Analysis      | Basic        | Check Ruby source code against coding standards.                               |
-|  34 | [Ruby Continuous Integration (Make)](#ruby-continuous-integration-make)     | Continuous Integration | Intermediate | Execute Makefile-driven Ruby CI pipelines.                                     |
-|  35 | [Ruff Linter](#ruff-linter)                                                 | Language Analysis      | Basic        | Lint Python code with Ruff (`ruff check`).                                     |
-|  36 | [Rust Linter](#rust-linter)                                                 | Language Analysis      | Intermediate | Lint a Cargo package with rustfmt and Clippy.                                  |
-|  37 | [Rust Continuous Integration (Make)](#rust-continuous-integration-make)     | Continuous Integration | Intermediate | Execute Makefile-driven Rust CI pipelines.                                     |
-|  38 | [Secrets Scanner](#secrets-scanner)                                         | Security               | Intermediate | Detect exposed secrets and credentials in repositories.                        |
-|  39 | [Shell Script Linter](#shell-script-linter)                                 | Language Analysis      | Basic        | Analyse shell scripts for portability and scripting issues.                    |
-|  40 | [Stale Issue & Pull Request Handler](#stale-issue--pull-request-handler)    | Repository Automation  | Intermediate | Automatically manage inactive Issues and Pull Requests.                        |
-|  41 | [Workflow Clean Up](#workflow-clean-up)                                     | Repository Automation  | Advanced     | Remove obsolete workflow runs and artifacts.                                   |
-|  42 | [Workflow History Purge](#workflow-history-purge)                           | Repository Automation  | Advanced     | Permanently delete completed GitHub Actions workflow history.                  |
-|  43 | [Workflow Notifier](#workflow-notifier)                                     | Repository Automation  | Advanced     | Send workflow status notifications to Slack.                                   |
-|  44 | [Workflow Scheduler Test](#workflow-scheduler-test)                         | Repository Automation  | Basic        | Verify scheduled GitHub Actions workflows execute correctly.                   |
-|  45 | [Workflow Summary](#workflow-summary)                                       | Repository Automation  | Intermediate | Generate summaries of GitHub Actions workflow runs.                            |
-|  46 | [YAML Linter](#yaml-linter)                                                 | Repository Quality     | Basic        | Validate YAML configuration files.                                             |
+| #   | Workflow                                                                           | Category               | Level        | Typical Use                                                                    |
+| :-: |:--------------------------------------------------------------------------- -------| :--------------------- | :----------: | :----------------------------------------------------------------------------- |
+|   1 | [C Linter](#c-linter)                                                              | Language Analysis      | Basic        | Syntax-check C sources and headers, then run cppcheck on each file.            |
+|   2 | [Citation Validator](#citation-validator)                                          | Repository Quality     | Basic        | Validate repository citation metadata before publishing.                       |
+|   3 | [Code Analysis](#code-analysis)                                                    | Security               | Intermediate | Identify security vulnerabilities and code quality issues using GitHub CodeQL. |
+|   4 | [Dependabot Manager](#dependabot-manager)                                          | Repository Automation  | Intermediate | Automatically manage Dependabot Pull Requests.                                 |
+|   5 | [Dockerfile Linter](#dockerfile-linter)                                            | Language Analysis      | Basic        | Check Dockerfiles for best practices and common issues.                        |
+|   6 | [First-Time Contributor Greetings](#first-time-contributor-greetings)              | Repository Automation  | Basic        | Welcome new contributors with automated messages.                              |
+|   7 | [GitHub Actions Security](#github-actions-security)                                | Security               | Intermediate | Verify GitHub Actions workflows follow security best practices.                |
+|   8 | [GitHub Release Generator](#github-release-generator)                              | Release Management     | Advanced     | Create releases from tags with short fixed bodies (no commit dump).            |
+|   9 | [Go Linter](#go-linter)                                                            | Language Analysis      | Intermediate | Lint a Go module with golangci-lint.                                           |
+|  10 | [Go Continuous Integration (Make)](#go-continuous-integration-make)                | Continuous Integration | Intermediate | Execute Makefile-driven Go CI pipelines.                                       |
+|  11 | [JavaScript Linter](#javascript-linter)                                            | Language Analysis      | Basic        | Lint JavaScript sources with standard.                                         |
+|  12 | [JavaScript Continuous Integration (Make)](#javascript-continuous-integration-make)| Continuous Integration | Intermediate | Execute Makefile-driven JavaScript CI pipelines.                               |
+|  13 | [JSON Validator](#json-validator)                                                  | Repository Quality     | Basic        | Validate JSON configuration and data files.                                    |
+|  14 | [Link Checker](#link-checker)                                                      | Repository Quality     | Intermediate | Detect broken or invalid links in documentation.                               |
+|  15 | [Makefile Linter](#makefile-linter)                                                | Repository Quality     | Basic        | Validate Makefiles and `.mk` files with checkmake and conventions.             |
+|  16 | [Markdown Linter](#markdown-linter)                                                | Repository Quality     | Basic        | Check Markdown documentation for formatting and style issues.                  |
+|  17 | [MkDocs Site Publisher](#mkdocs-site-publisher)                                    | Documentation          | Advanced     | Build and publish MkDocs documentation to GitHub Pages.                        |
+|  18 | [MkDocs Site Validator](#mkdocs-site-validator)                                    | Documentation          | Intermediate | Strictly build MkDocs sites and optionally lint Markdown sources.              |
+|  19 | [Mypy](#mypy)                                                                      | Language Analysis      | Basic        | Type-check Python code with mypy.                                              |
+|  20 | [Perl Linter](#perl-linter)                                                        | Language Analysis      | Basic        | Analyse Perl source code for syntax and quality issues.                        |
+|  21 | [PHP Linter](#php-linter)                                                          | Language Analysis      | Basic        | Analyse PHP source code for syntax and coding issues.                          |
+|  22 | [PowerShell Linter](#powershell-linter)                                            | Language Analysis      | Basic        | Lint PowerShell scripts, modules, and manifests with PSScriptAnalyzer.         |
+|  23 | [Puppet Linter](#puppet-linter)                                                    | Language Analysis      | Basic        | Validate Puppet manifests against best practices.                              |
+|  24 | [Python Code Auditor](#python-code-auditor)                                        | Language Analysis      | Basic        | Perform comprehensive static analysis of Python projects.                      |
+|  25 | [Python Continuous Integration](#python-continuous-integration)                    | Continuous Integration | Advanced     | Build, lint, test and validate Python projects.                                |
+|  26 | [Python Continuous Integration (Make)](#python-continuous-integration-make)        | Continuous Integration | Intermediate | Execute Makefile-driven Python CI pipelines.                                   |
+|  27 | [Python Dependency Updater](#python-dependency-updater)                            | Release Management     | Basic        | Check Python dependencies for available updates.                               |
+|  28 | [Python DocString Checker](#python-docstring-checker)                              | Language Analysis      | Basic        | Validate Python documentation strings.                                         |
+|  29 | [Python Linter](#python-linter)                                                    | Language Analysis      | Basic        | Check Python source code for linting issues.                                   |
+|  30 | [Python Package Publisher](#python-package-publisher)                              | Release Management     | Intermediate | Deprecated for Trusted Publishing — inline hatch + pypi-publish instead.       |
+|  31 | [Python Security Scanner](#python-security-scanner)                                | Language Analysis      | Basic        | Scan Python projects for common security vulnerabilities.                      |
+|  32 | [Python Style Guide Checker](#python-style-guide-checker)                          | Language Analysis      | Basic        | Verify compliance with Python style guidelines.                                |
+|  33 | [Ruby Code Smell Detector](#ruby-code-smell-detector)                              | Language Analysis      | Basic        | Detect maintainability and design issues in Ruby code.                         |
+|  34 | [Ruby Linter](#ruby-linter)                                                        | Language Analysis      | Basic        | Check Ruby source code against coding standards.                               |
+|  35 | [Ruby Continuous Integration (Make)](#ruby-continuous-integration-make)            | Continuous Integration | Intermediate | Execute Makefile-driven Ruby CI pipelines.                                     |
+|  36 | [Ruff Linter](#ruff-linter)                                                        | Language Analysis      | Basic        | Lint Python code with Ruff (`ruff check`).                                     |
+|  37 | [Rust Linter](#rust-linter)                                                        | Language Analysis      | Intermediate | Lint a Cargo package with rustfmt and Clippy.                                  |
+|  38 | [Rust Continuous Integration (Make)](#rust-continuous-integration-make)            | Continuous Integration | Intermediate | Execute Makefile-driven Rust CI pipelines.                                     |
+|  39 | [Secrets Scanner](#secrets-scanner)                                                | Security               | Intermediate | Detect exposed secrets and credentials in repositories.                        |
+|  40 | [Shell Script Linter](#shell-script-linter)                                        | Language Analysis      | Basic        | Analyse shell scripts for portability and scripting issues.                    |
+|  41 | [Stale Issue & Pull Request Handler](#stale-issue--pull-request-handler)           | Repository Automation  | Intermediate | Automatically manage inactive Issues and Pull Requests.                        |
+|  42 | [Workflow Clean Up](#workflow-clean-up)                                            | Repository Automation  | Advanced     | Remove obsolete workflow runs and artifacts.                                   |
+|  43 | [Workflow History Purge](#workflow-history-purge)                                  | Repository Automation  | Advanced     | Permanently delete completed GitHub Actions workflow history.                  |
+|  44 | [Workflow Notifier](#workflow-notifier)                                            | Repository Automation  | Advanced     | Send workflow status notifications to Slack.                                   |
+|  45 | [Workflow Scheduler Test](#workflow-scheduler-test)                                | Repository Automation  | Basic        | Verify scheduled GitHub Actions workflows execute correctly.                   |
+|  46 | [Workflow Summary](#workflow-summary)                                              | Repository Automation  | Intermediate | Generate summaries of GitHub Actions workflow runs.                            |
+|  47 | [YAML Linter](#yaml-linter)                                                        | Repository Quality     | Basic        | Validate YAML configuration files.                                             |
 
 > [!TIP]
 > **Level Guide**
@@ -400,13 +401,14 @@ Continuous Integration workflows provide complete build, test and validation pip
 Unlike the validation workflows described in the previous section, these workflows orchestrate multiple quality tools and testing stages to provide
 comprehensive Continuous Integration for a project.
 
-| Workflow                                                                    | Typical Use                                     |
-| :-------------------------------------------------------------------------- | :---------------------------------------------- |
-| [Python Continuous Integration](#python-continuous-integration)             | Build, lint, test and validate Python projects. |
-| [Python Continuous Integration (Make)](#python-continuous-integration-make) | Execute Makefile-driven Python CI pipelines.    |
-| [Go Continuous Integration (Make)](#go-continuous-integration-make)         | Execute Makefile-driven Go CI pipelines.        |
-| [Ruby Continuous Integration (Make)](#ruby-continuous-integration-make)     | Execute Makefile-driven Ruby CI pipelines.      |
-| [Rust Continuous Integration (Make)](#rust-continuous-integration-make)     | Execute Makefile-driven Rust CI pipelines.      |
+| Workflow                                                                            | Typical Use                                      |
+| :---------------------------------------------------------------------------------- | :----------------------------------------------- |
+| [Python Continuous Integration](#python-continuous-integration)                     | Build, lint, test and validate Python projects.  |
+| [Python Continuous Integration (Make)](#python-continuous-integration-make)         | Execute Makefile-driven Python CI pipelines.     |
+| [Go Continuous Integration (Make)](#go-continuous-integration-make)                 | Execute Makefile-driven Go CI pipelines.         |
+| [JavaScript Continuous Integration (Make)](#javascript-continuous-integration-make) | Execute Makefile-driven JavaScript CI pipelines. |
+| [Ruby Continuous Integration (Make)](#ruby-continuous-integration-make)             | Execute Makefile-driven Ruby CI pipelines.       |
+| [Rust Continuous Integration (Make)](#rust-continuous-integration-make)             | Execute Makefile-driven Rust CI pipelines.       |
 
 ## Python Continuous Integration
 
@@ -539,6 +541,50 @@ jobs:
 
 - Callers need a root `Makefile` that supports `make init` and `go-check`.
 - Resolve `go-versions` with `lupaxa-actions-toolbox/get-language-versions` (`language: go`). Do not hardcode the array in the reusable workflow.
+
+[↑ Back to Contents](#contents)
+
+## JavaScript Continuous Integration (Make)
+
+Executes Continuous Integration using the repository's Makefile, intended for
+projects that use [makefile-skills](https://github.com/lupaxa-developers-toolbox/makefile-skills)
+JavaScript targets.
+
+The workflow ensures makefile-skills are present (`make init` when `.makefiles/`
+is missing). When `package-lock.json` exists it runs `npm ci`; when only
+`package.json` exists it runs `npm install`. It then runs `make javascript-check`
+(`node --check` and ESLint) on each Node.js version the caller supplies.
+`node_modules/.bin` is placed on `PATH` so a locally installed ESLint is used.
+
+[JavaScript Linter](#javascript-linter) remains the Standard pipeline workflow. This workflow runs the makefile targets.
+
+### Features
+
+- Matrix testing across the Node.js versions the caller passes.
+- Clones makefile-skills into `.makefiles/` when needed.
+- Installs npm dependencies when a `package.json` is present, then runs `javascript-check`.
+
+### Inputs
+
+| Input            | Description                              | Required |
+| :--------------- | :--------------------------------------- | :------: |
+| `node-versions`  | JSON array of Node.js versions to test.  | yes      |
+
+### Example
+
+```yaml
+jobs:
+  javascript-ci:
+    uses: the-lupaxa-project/workflows/.github/workflows/reusable-javascript-makefile-ci.yml@master
+    with:
+      node-versions: ${{ needs.node-versions.outputs.versions }}
+```
+
+### Notes
+
+- Callers need a root `Makefile` that supports `make init` and `javascript-check` (`skills = javascript`).
+- Resolve `node-versions` with `lupaxa-actions-toolbox/get-language-versions` (`language: node`). Do not hardcode the array in the reusable workflow.
+- `npm ci` runs when `package-lock.json` is present. `npm install` runs when only `package.json` is present. With neither file, dependency installation is skipped and `eslint` must already be on `PATH`.
 
 [↑ Back to Contents](#contents)
 
@@ -743,6 +789,8 @@ Lints JavaScript sources (`.js`, `.mjs`, `.cjs`, and `.jsx`) with
 [standard](https://github.com/standard/standard) via the Lupaxa
 [javascript-lint](https://github.com/lupaxa-cicd-toolbox/javascript-lint) CICD Toolbox
 pipeline (`src/pipeline.sh`).
+
+[JavaScript Continuous Integration (Make)](#javascript-continuous-integration-make) runs `node --check` and ESLint through the makefile targets.
 
 The pipeline skips `node_modules`, `dist`, and `coverage` unless `exclude_files`
 replaces that list. An empty `exclude_files` scans those directories.
@@ -1939,6 +1987,7 @@ For example:
 | :-------------- | :----------------------------------------------------------------------------------------- |
 | Documentation   | Markdown Linter, YAML Linter, Link Checker, MkDocs Site Publisher, MkDocs Site Validator   |
 | Go Module       | Go CI (Make), Go Linter, Code Analysis                                                     |
+| JavaScript      | JavaScript CI (Make), JavaScript Linter, Code Analysis                                     |
 | Puppet Module   | Puppet Linter, Markdown Linter, YAML Linter                                                |
 | Python Library  | Python CI, Python Linter, Python Security Scanner, Code Analysis, Python Package Publisher |
 | Ruby Gem        | Ruby CI (Make), Ruby Linter, Code Analysis                                                 |
@@ -2024,6 +2073,7 @@ Repository
 │   ├── Python Continuous Integration
 │   ├── Python Continuous Integration (Make)
 │   ├── Go Continuous Integration (Make)
+│   ├── JavaScript Continuous Integration (Make)
 │   ├── Ruby Continuous Integration (Make)
 │   └── Rust Continuous Integration (Make)
 │
