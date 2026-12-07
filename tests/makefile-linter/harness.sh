@@ -16,7 +16,7 @@ assert_eq() {
 
 assert_contains() {
   local haystack="$1" needle="$2" msg="${3:-}"
-  if printf '%s' "$haystack" | grep -Fqx -- "$needle"; then
+  if grep -Fqx -- "$needle" <<< "$haystack"; then
     PASS=$((PASS + 1))
   else
     FAIL=$((FAIL + 1))
@@ -26,7 +26,7 @@ assert_contains() {
 
 assert_not_contains() {
   local haystack="$1" needle="$2" msg="${3:-}"
-  if printf '%s' "$haystack" | grep -Fqx -- "$needle"; then
+  if grep -Fqx -- "$needle" <<< "$haystack"; then
     FAIL=$((FAIL + 1))
     echo "FAIL: ${msg} unexpectedly found '${needle}'" >&2
   else

@@ -66,7 +66,7 @@ makefile_conventions_phony_targets() {
 makefile_conventions_phony_has() {
   local targets="$1"
   local target="$2"
-  printf '%s\n' "$targets" | grep -Eq "(^|[[:space:]])${target}([[:space:]]|$)"
+  grep -Eq "(^|[[:space:]])${target}([[:space:]]|$)" <<< "$targets"
 }
 
 makefile_conventions_check_wrapper() {

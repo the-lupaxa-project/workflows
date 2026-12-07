@@ -35,7 +35,7 @@ if [ ! -s "$tmp" ]; then
   fail_download "CICD pipeline download was empty. GitHub is unavailable. This is not a lint failure; retry later."
 fi
 
-if head -n 8 "$tmp" | grep -qiE '<!DOCTYPE|<html'; then
+if grep -qiE '<!DOCTYPE|<html' < <(head -n 8 "$tmp"); then
   fail_download "GitHub returned HTML instead of pipeline.sh. Likely rate limiting. This is not a lint failure; retry later."
 fi
 

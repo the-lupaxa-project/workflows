@@ -54,7 +54,7 @@ out="$(makefile_conventions_check "$ROOT/tests/makefile-linter/fixtures/wrapper-
 rc=$?
 set -e
 assert_eq "1" "$rc" "bad wrapper fails"
-assert_contains_msg() { printf '%s' "$1" | grep -q -- "$2"; }
+assert_contains_msg() { grep -q -- "$2" <<< "$1"; }
 if assert_contains_msg "$out" "PHONY"; then PASS=$((PASS+1)); else FAIL=$((FAIL+1)); echo "FAIL: expected PHONY finding"; fi
 
 set +e
@@ -68,7 +68,7 @@ out="$(makefile_conventions_check "$ROOT/tests/makefile-linter/fixtures/skill-co
 rc=$?
 set -e
 assert_eq "0" "$rc" "continued PHONY declaration passes without backslash target"
-if printf '%s' "$out" | grep -Fq "public target '\\'"; then
+if grep -Fq "public target '\\'" <<< "$out"; then
   FAIL=$((FAIL+1))
   echo "FAIL: continued PHONY emitted a backslash target"
 else
