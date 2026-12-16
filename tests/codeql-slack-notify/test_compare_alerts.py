@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 import importlib.util
-import os
 import sys
 import tempfile
 import unittest
@@ -197,7 +196,7 @@ class ScanReflectedTests(unittest.TestCase):
 
 
 class WaitForAlertsTests(unittest.TestCase):
-    mod: ModuleType
+    mod: Any
 
     @classmethod
     def setUpClass(cls) -> None:
@@ -271,13 +270,10 @@ class WaitForAlertsTests(unittest.TestCase):
 
         self.mod._analyses_for_commit = lambda _repository, _commit: [_analysis(results=0)]
         self.mod.fetch_code_scanning_alerts = fetch
-        handle = tempfile.NamedTemporaryFile("w", encoding="utf-8", delete=False)
-        try:
-            self.mod.save_snapshot(handle.name, [before_alert])
-            handle.close()
-            self.assertEqual(self._wait(5, before=handle.name), 0)
-        finally:
-            os.unlink(handle.name)
+        with tempfile.TemporaryDirectory() as directory:
+            snapshot = f"{directory}/before.json"
+            self.mod.save_snapshot(snapshot, [before_alert])
+            self.assertEqual(self._wait(5, before=snapshot), 0)
         self.assertEqual(seen["n"], 3)
 
 
