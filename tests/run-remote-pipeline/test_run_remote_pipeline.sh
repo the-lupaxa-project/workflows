@@ -120,11 +120,6 @@ err="$(CURL_CMD="$FIXTURE/curl" bash "$SCRIPT" "https://example.test/pipeline.sh
 rc=$?
 set -e
 assert_eq "1" "$rc" "lint failure still exits 1"
-if printf '%s' "$err" | grep -q 'Could not install the linter'; then
-  echo "FAIL: lint failure was labelled as an install outage" >&2
-  FAIL=$((FAIL + 1))
-else
-  PASS=$((PASS + 1))
-fi
+assert_not_contains "$err" "::error::Could not install the linter." "lint failure was labelled as an install outage"
 
 finish

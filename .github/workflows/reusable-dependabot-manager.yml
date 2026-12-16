@@ -41,7 +41,7 @@ on:
 
     secrets:
       DEPENDABOT_REBASE_TOKEN:
-        description: "User token with push access. Used only to ask Dependabot to rebase. Callers pass it with secrets: inherit."
+        description: "User token with push access, used only to ask Dependabot to rebase. Pass it explicitly."
         required: false
 
 permissions:

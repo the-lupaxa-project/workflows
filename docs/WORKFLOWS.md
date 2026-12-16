@@ -211,8 +211,11 @@ Unless documented otherwise, validation workflows:
 -   require no secrets;
 -   execute a shared **lupaxa-cicd-toolbox** validation pipeline (`src/pipeline.sh`);
 -   fail with a GitHub annotation if that pipeline cannot be downloaded (HTTP 429,
-  HTML error page, or empty body) instead of executing the error page as a
-  script.
+    HTML error page, or empty body) instead of executing the error page as a
+    script;
+-   annotate a failed linter install (Docker Hub, a package registry, or a
+    missing prerequisite) as an infrastructure failure, not a lint result. A
+    normal lint finding still fails the job without that annotation.
 
 [↑ Back to Contents](#contents)
 
@@ -1249,24 +1252,24 @@ while ensuring repeatable builds.
 
 ### Features
 
+- Requires `mkdocs.yml` or `mkdocs.yaml` in the repository root.
 - Python environment setup.
-- Dependency installation.
-- MkDocs build.
+- Dependency installation, with a PyPI outage annotated as an infrastructure failure.
+- Strict MkDocs build.
 - GitHub Pages deployment.
-- Optional cleanup of previous deployments.
-- Automatic fallback installation when project development dependencies are unavailable.
+- Optional cleanup of previous deployments. A failed cleanup does not block the deploy.
 
 ### Inputs
 
-| Input            | Description                                                 |
-| :--------------- | :---------------------------------------------------------- |
-| `python_version` | Python version used during the build.                       |
-| `cleanup`        | Remove previous GitHub Pages deployments before publishing. |
-| `use_dev_extras` | Install project development dependencies when available.    |
+| Input            | Description                                                 | Default |
+| :--------------- | :---------------------------------------------------------- | :------ |
+| `python-version` | Python version used during the build.                       | `3.13`  |
+| `cleanup`        | Remove previous GitHub Pages deployments before publishing. | `true`  |
 
 ### Additional Permissions
 
 ```yaml
+contents: read
 pages: write
 deployments: write
 id-token: write
@@ -1282,7 +1285,10 @@ jobs:
 
 ### Notes
 
-If a `requirements.txt` is present it is installed; otherwise the workflow falls back to `mkdocs` and `mkdocs-material`.
+The job fails immediately when neither `mkdocs.yml` nor `mkdocs.yaml` is in the repository root.
+If a `requirements.txt` is present it is installed; otherwise the workflow installs `mkdocs` and `mkdocs-material`.
+A PyPI failure is annotated as an infrastructure problem, not a documentation failure.
+A failed Pages cleanup does not stop the deploy.
 
 ## MkDocs Site Validator
 
@@ -1290,10 +1296,11 @@ Validates MkDocs documentation sites without publishing. Performs a strict MkDoc
 
 ### Features
 
+- Requires `mkdocs.yml` or `mkdocs.yaml` in the repository root.
 - Python environment setup.
-- Dependency installation (`requirements.txt` when present, otherwise MkDocs defaults).
+- Dependency installation (`requirements.txt` when present, otherwise MkDocs defaults). A PyPI failure is annotated as an infrastructure problem.
 - Strict MkDocs build (`mkdocs build --strict`).
-- Optional Markdown linting with configurable glob, config path, Node.js version, and CLI version.
+- Optional Markdown linting. An npm registry failure while installing `markdownlint-cli` is annotated as an infrastructure problem.
 
 ### Inputs
 
@@ -1318,7 +1325,8 @@ jobs:
 
 ### Notes
 
-When `lint-markdown` is enabled and the configured markdownlint config file is missing, markdownlint runs with its default rules instead of failing solely because the config is absent.
+The job fails immediately when neither `mkdocs.yml` nor `mkdocs.yaml` is in the repository root.
+When `lint-markdown` is enabled and the configured markdownlint config file is missing, markdownlint runs with its default rules instead of failing only because that config is absent.
 
 [↑ Back to Contents](#contents)
 
@@ -1474,20 +1482,11 @@ or upload. Lupaxa release workflows must inline publish.
 - Fails before checkout, build, or upload.
 - Explains why Trusted Publishing cannot use this reusable workflow.
 
-### Inputs
-
-| Input            | Description                                               | Default                           |
-| :--------------- | :-------------------------------------------------------- | :-------------------------------- |
-| `python-version` | Python version used during the build.                     | `3.13`                            |
-| `repository-url` | Package index upload URL.                                 | `https://upload.pypi.org/legacy/` |
-| `verbose`        | Enable verbose output from the PyPI publish action.       | `true`                            |
+`python-version`, `repository-url`, and `verbose` are still declared so existing callers keep validating. The job ignores them.
 
 ### Additional Permissions
 
-```yaml
-contents: read
-id-token: write
-```
+The reusable job declares `contents: read` and `id-token: write` and does not use them, because it exits first. The inline publish job below needs `id-token: write`.
 
 ### Required pattern — inline Trusted Publishing (Production PyPI)
 
@@ -1515,7 +1514,7 @@ Trusted Publisher on PyPI — not a reusable under `the-lupaxa-project/workflows
 
 ### Notes
 
-- Calling workflows must grant `id-token: write` (and typically keep `contents: write` if they also create GitHub Releases).
+- The inline publish job must grant `id-token: write` (and typically `contents: write` when that same workflow also creates GitHub Releases). Calling this reusable workflow does not publish.
 - Pair with [GitHub Release Generator](#github-release-generator) for tag-driven stable (`vX.Y.Z`) and test (`vX.Y.Z-rcN`) releases.
 
 [↑ Back to Contents](#contents)
@@ -1542,22 +1541,28 @@ configured repository policy.
 
 ### Features
 
-- Automatic approval.
-- Automatic merge.
-- Major version detection.
-- Configurable labels.
+- Automatic approval of patch and minor updates. A refused approval is a warning; the merge still continues.
+- Automatic merge of patch and minor updates, with a retry while GitHub is still computing mergeability.
+- Rebase when the pull request is behind. A missing rebase token fails that step.
+- Major updates are commented and labelled, and are not auto-merged.
 - Dependabot-only execution.
 
 ### Inputs
 
-| Input                  | Description                                   |
-| :--------------------- | :-------------------------------------------- |
-| `auto_approve`         | Automatically approve eligible Pull Requests. |
-| `auto_merge`           | Automatically merge eligible Pull Requests.   |
-| `handle_major_updates` | Control handling of major version updates.    |
-| `approve_label`        | Label applied to auto-approved Pull Requests. |
-| `merge_label`          | Label applied before automatic merge.         |
-| `major_update_label`   | Label applied to major version updates.       |
+| Input                 | Description                                                            | Default                      |
+| :-------------------- | :--------------------------------------------------------------------- | :--------------------------- |
+| `auto-approve`        | Approve patch and minor updates.                                       | `true`                       |
+| `auto-merge`          | Merge patch and minor updates.                                         | `true`                       |
+| `handle-major`        | Comment and label major updates without merging them.                  | `true`                       |
+| `label-auto-approve`  | Label applied to auto-approved pull requests.                          | `dependabot: auto approve`   |
+| `label-auto-merge`    | Label applied to auto-merged pull requests.                            | `dependabot: auto merge`     |
+| `label-manual-merge`  | Label applied to major updates that need a manual merge.               | `dependabot: manual merge`   |
+
+### Secrets
+
+| Secret                    | Description                                                                                      |
+| :------------------------ | :----------------------------------------------------------------------------------------------- |
+| `DEPENDABOT_REBASE_TOKEN` | User token with push access. Used only to comment `@dependabot rebase`. Pass it explicitly.      |
 
 ### Additional Permissions
 
@@ -1572,11 +1577,17 @@ pull-requests: write
 jobs:
   dependabot:
     uses: the-lupaxa-project/workflows/.github/workflows/reusable-dependabot-manager.yml@master
+    secrets:
+      DEPENDABOT_REBASE_TOKEN: ${{ secrets.DEPENDABOT_REBASE_TOKEN }}
 ```
 
 ### Notes
 
-This workflow only executes when the triggering actor is `dependabot[bot]`.
+This workflow only executes when the triggering actor is `dependabot[bot]` and the event is a pull request.
+Pass `DEPENDABOT_REBASE_TOKEN` explicitly. `secrets: inherit` does not work across organisations.
+If the pull request is behind its base and that token is missing, the rebase step fails.
+If GitHub refuses the approval, the job warns and still attempts the merge.
+The default `GITHUB_TOKEN` often cannot approve a pull request opened by the same workflow.
 
 ## First-Time Contributor Greetings
 
