@@ -1466,16 +1466,13 @@ jobs:
 > See [PyPI troubleshooting](https://docs.pypi.org/trusted-publishers/troubleshooting/#reusable-workflows-on-github)
 > and [pypa/gh-action-pypi-publish#166](https://github.com/pypa/gh-action-pypi-publish/issues/166).
 
-Historical helper that builds a Python distribution with [hatch](https://hatch.pypa.io/)
-(sdist and wheel) and uploads via `pypa/gh-action-pypi-publish`. Kept only for
-non–Trusted-Publishing experiments; Lupaxa release workflows must inline publish.
+The reusable job now **stops immediately** with that error. It does not build
+or upload. Lupaxa release workflows must inline publish.
 
 ### Features
 
-- Python environment setup.
-- Hatch-based sdist and wheel build.
-- Upload via `pypa/gh-action-pypi-publish`.
-- Configurable target index (production PyPI or TestPyPI).
+- Fails before checkout, build, or upload.
+- Explains why Trusted Publishing cannot use this reusable workflow.
 
 ### Inputs
 

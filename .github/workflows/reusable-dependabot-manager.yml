@@ -72,7 +72,12 @@ jobs:
           behind="$(gh api "repos/${GITHUB_REPOSITORY}/compare/${BASE_REF}...${HEAD_REF}" --jq '.behind_by')"
           if [ -n "${behind}" ] && [ "${behind}" != "0" ]; then
             if [ -z "${REBASE_TOKEN}" ]; then
-              echo "DEPENDABOT_REBASE_TOKEN is empty, so Dependabot would reject the rebase comment."
+              echo "::error::DEPENDABOT_REBASE_TOKEN is empty, so Dependabot would reject the rebase comment."
+              echo "::error::Pass it explicitly from the caller. secrets: inherit does not work across organisations."
+              {
+                echo "## Dependabot rebase"
+                echo "- DEPENDABOT_REBASE_TOKEN: missing"
+              } >> "${GITHUB_STEP_SUMMARY}"
               exit 1
             fi
             GH_TOKEN="${REBASE_TOKEN}" gh api --method POST \
@@ -99,7 +104,7 @@ jobs:
           if gh pr review "${PR_URL}" --approve --body "Automatically approving this Dependabot pull request (patch/minor update)."; then
             gh pr edit "${PR_URL}" --add-label "${LABEL_AUTO_APPROVE}"
           else
-            echo "Approval was not applied. Continuing with merge."
+            echo "::warning::Approval was not applied. Continuing with merge. The default GITHUB_TOKEN often cannot approve its own workflow's pull request."
           fi
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}

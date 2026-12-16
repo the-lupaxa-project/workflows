@@ -35,13 +35,30 @@ jobs:
         with:
           python-version: ${{ inputs.python-version }}
 
+      - name: Check MkDocs Configuration
+        run: |
+          if [ ! -f mkdocs.yml ] && [ ! -f mkdocs.yaml ]; then
+            echo "::error::No mkdocs.yml or mkdocs.yaml in the repository root."
+            exit 1
+          fi
+
       - name: Install Documentation Dependencies
         run: |
-          python -m pip install --upgrade pip
+          set -euo pipefail
+          if ! python -m pip install --upgrade pip; then
+            echo "::error::Could not reach PyPI to upgrade pip. This is not a documentation failure; retry later."
+            exit 1
+          fi
           if [ -f requirements.txt ]; then
-            python -m pip install -r requirements.txt
+            if ! python -m pip install -r requirements.txt; then
+              echo "::error::Could not install documentation dependencies. PyPI may be unavailable. This is not a documentation failure; retry later."
+              exit 1
+            fi
           else
-            python -m pip install mkdocs mkdocs-material
+            if ! python -m pip install mkdocs mkdocs-material; then
+              echo "::error::Could not install MkDocs. PyPI may be unavailable. This is not a documentation failure; retry later."
+              exit 1
+            fi
           fi
           python -m mkdocs --version
 
@@ -66,6 +83,7 @@ jobs:
     steps:
       - name: Clean Up Existing GitHub Pages Deployments
         if: ${{ inputs.cleanup }}
+        continue-on-error: true
         uses: strumwolf/delete-deployment-environment@035f6d27c8b8951729f4d71b2d3d6a7975139476  # v4.0.0
         with:
           token: ${{ github.token }}

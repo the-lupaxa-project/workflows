@@ -93,4 +93,38 @@ set -e
 assert_eq "1" "$rc" "curl transport failure exits 1"
 assert_contains "$err" "::error::Could not reach GitHub to download the CICD pipeline. This is not a lint failure; retry later." "transport failure emits annotation"
 
+install_fail="$FIXTURE/install-fail.sh"
+cat >"$install_fail" <<'EOF'
+#!/usr/bin/env bash
+echo "[ Prerequisite Error ] Failed to install shellcheck"
+exit 1
+EOF
+mock_curl "200" "$install_fail"
+set +e
+err="$(CURL_CMD="$FIXTURE/curl" bash "$SCRIPT" "https://example.test/pipeline.sh" 2>&1)"
+rc=$?
+set -e
+assert_eq "1" "$rc" "install failure exits 1"
+assert_contains "$err" "::error::Could not install the linter." "install failure emits annotation"
+assert_contains "$err" "::error::Docker Hub or a package registry is unavailable. This is not a lint failure; retry later." "install failure names Docker Hub"
+
+lint_fail="$FIXTURE/lint-fail.sh"
+cat >"$lint_fail" <<'EOF'
+#!/usr/bin/env bash
+echo "SC2086: Double quote to prevent globbing"
+exit 1
+EOF
+mock_curl "200" "$lint_fail"
+set +e
+err="$(CURL_CMD="$FIXTURE/curl" bash "$SCRIPT" "https://example.test/pipeline.sh" 2>&1)"
+rc=$?
+set -e
+assert_eq "1" "$rc" "lint failure still exits 1"
+if printf '%s' "$err" | grep -q 'Could not install the linter'; then
+  echo "FAIL: lint failure was labelled as an install outage" >&2
+  FAIL=$((FAIL + 1))
+else
+  PASS=$((PASS + 1))
+fi
+
 finish

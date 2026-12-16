@@ -44,27 +44,10 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-
-      - name: Set Up Python
-        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
-        with:
-          python-version: ${{ inputs.python-version }}
-
-      - name: Install Build Backend
+      - name: Refuse Reusable Trusted Publishing
         run: |
-          python -m pip install --upgrade pip
-          pip install hatch
-
-      - name: Build Distribution
-        run: |
-          hatch build
-
-      # Trusted publishing (OIDC). The calling repository must be configured as a
-      # Trusted Publisher on the target PyPI / TestPyPI project.
-      - name: Publish Package via Trusted Publisher
-        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
-        with:
-          repository-url: ${{ inputs.repository-url }}
-          verbose: ${{ inputs.verbose }}
+          echo "::error::This reusable workflow cannot publish with PyPI Trusted Publishing."
+          echo "::error::GitHub OIDC sets job_workflow_ref to this workflow, and PyPI rejects reusable publishers."
+          echo "::error::Inline hatch build and pypa/gh-action-pypi-publish in the caller (for example generate-release.yml)."
+          echo "::error::https://docs.pypi.org/trusted-publishers/troubleshooting/#reusable-workflows-on-github"
+          exit 1

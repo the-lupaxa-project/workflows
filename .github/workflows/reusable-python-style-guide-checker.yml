@@ -99,5 +99,14 @@ jobs:
             fail_download "GitHub returned HTML instead of pipeline.sh. Likely rate limiting. This is not a lint failure; retry later."
           fi
 
-          bash "$tmp"
+          log="$(mktemp)"
+          set +e
+          bash "$tmp" 2>&1 | tee "$log"
+          rc="${PIPESTATUS[0]}"
+          set -e
+          if [ "$rc" -ne 0 ] && grep -Eqi 'Prerequisite Error|Failed to install' "$log"; then
+            echo "::error::Could not install the linter."
+            echo "::error::Docker Hub or a package registry is unavailable. This is not a lint failure; retry later."
+          fi
+          exit "$rc"
           RUN_REMOTE_PIPELINE
