@@ -139,7 +139,8 @@ jobs:
           fi
 
           set +e
-          python3 "${HELPER}" wait --attempts 12 --interval 5
+          python3 "${HELPER}" wait --attempts 12 --interval 5 \
+            --before "${RUNNER_TEMP}/codeql-alerts-before.json"
           wait_rc=$?
           set -e
           if [ "${wait_rc}" -eq 2 ]; then

@@ -16,10 +16,18 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 Alert = dict[str, Any]
 Changes = dict[str, list[Alert]]
+AlertSignature = tuple[tuple[int | None, str, str], ...]
+
+
+class AlertFetch(NamedTuple):
+    """Alert list plus whether the API call succeeded."""
+
+    status: str
+    alerts: list[Alert]
 
 MAX_ALERTS_IN_SLACK = 10
 DEFAULT_WAIT_ATTEMPTS = 12
@@ -54,8 +62,8 @@ def _github_api(path: str, *, params: dict[str, str] | None = None) -> Any:
         return json.loads(response.read().decode("utf-8"))
 
 
-def get_code_scanning_alerts(repository: str) -> list[Alert]:
-    """Fetch all Code Scanning alerts for a repository (handles pagination)."""
+def fetch_code_scanning_alerts(repository: str) -> AlertFetch:
+    """Fetch every Code Scanning alert, keeping 403 and 404 distinct from an empty list."""
     owner, _, repo = repository.partition("/")
     if not owner or not repo:
         raise ValueError(f"Invalid repository: {repository!r}")
@@ -74,9 +82,12 @@ def get_code_scanning_alerts(repository: str) -> list[Alert]:
                 },
             )
         except urllib.error.HTTPError as exc:
-            # No prior Code Scanning setup / empty history.
-            if exc.code in {404, 403} and page == 1:
-                return []
+            if page != 1:
+                raise
+            if exc.code == 404:
+                return AlertFetch("absent", [])
+            if exc.code == 403:
+                return AlertFetch("forbidden", [])
             raise
         if not isinstance(batch, list):
             raise TypeError("Unexpected Code Scanning alerts API response")
@@ -86,7 +97,17 @@ def get_code_scanning_alerts(repository: str) -> list[Alert]:
         if len(batch) < API_PAGE_SIZE:
             break
         page += 1
-    return alerts
+    return AlertFetch("ok", alerts)
+
+
+def get_code_scanning_alerts(repository: str) -> list[Alert]:
+    """Fetch all Code Scanning alerts for a repository (handles pagination)."""
+    fetched = fetch_code_scanning_alerts(repository)
+    if fetched.status == "forbidden":
+        print("::warning::Code Scanning alerts API returned 403; treating the snapshot as empty")
+    elif fetched.status == "absent":
+        print("Code Scanning alerts API returned 404; treating the snapshot as empty")
+    return fetched.alerts
 
 
 def save_snapshot(path: str, alerts: list[Alert]) -> None:
@@ -366,10 +387,55 @@ def _has_slack_webhook() -> bool:
     return bool(_env("SLACK_WEBHOOK_URL"))
 
 
-def _analysis_ready(repository: str, commit_sha: str) -> bool:
+def _instance_commit(alert: Alert) -> str:
+    instance = alert.get("most_recent_instance")
+    if isinstance(instance, dict):
+        return str(instance.get("commit_sha") or "")
+    return ""
+
+
+def _instance_category(alert: Alert) -> str:
+    instance = alert.get("most_recent_instance")
+    if isinstance(instance, dict):
+        return str(instance.get("category") or "")
+    return ""
+
+
+def _same_category(alert: Alert, category: str) -> bool:
+    if not category:
+        return True
+    return _instance_category(alert) == category
+
+
+def _analysis_results_count(analysis: dict[str, Any]) -> int | None:
+    value = analysis.get("results_count")
+    if isinstance(value, bool) or not isinstance(value, int):
+        return None
+    return value
+
+
+def _results_label(analyses: list[dict[str, Any]]) -> str:
+    counts = [_analysis_results_count(analysis) for analysis in analyses]
+    if any(count is None for count in counts):
+        return "pending"
+    return str(sum(count or 0 for count in counts))
+
+
+def _alert_signature(alerts: list[Alert]) -> AlertSignature:
+    rows: list[tuple[int | None, str, str]] = []
+    for alert in alerts:
+        number = alert.get("number")
+        alert_number = number if isinstance(number, int) else None
+        rows.append((alert_number, _state(alert), _instance_commit(alert)))
+    rows.sort(key=lambda row: (row[0] is None, row[0] if row[0] is not None else 0))
+    return tuple(rows)
+
+
+def _analyses_for_commit(repository: str, commit_sha: str) -> list[dict[str, Any]] | None:
+    """Return analyses for this commit. None means the analyses API was not readable."""
     owner, _, repo = repository.partition("/")
     if not owner or not repo or not commit_sha:
-        return False
+        return None
     try:
         analyses = _github_api(
             f"/repos/{owner}/{repo}/code-scanning/analyses",
@@ -377,16 +443,48 @@ def _analysis_ready(repository: str, commit_sha: str) -> bool:
         )
     except urllib.error.HTTPError as exc:
         if exc.code in {403, 404}:
-            return False
+            return None
         raise
     if not isinstance(analyses, list):
+        return None
+    matched: list[dict[str, Any]] = []
+    for analysis in analyses:
+        if isinstance(analysis, dict) and str(analysis.get("commit_sha") or "") == commit_sha:
+            matched.append(analysis)
+    return matched
+
+
+def scan_reflected(before: list[Alert], after: list[Alert], analyses: list[dict[str, Any]]) -> bool:
+    """True when each analysis for this commit is visible in the alert list.
+
+    An analysis row existing is not enough. GitHub can publish that row, with a
+    results_count, before GET /code-scanning/alerts returns those alerts. A
+    positive results_count therefore requires an alert whose latest instance
+    names this commit. A clean scan (results_count 0) requires previously open
+    alerts in that category to be fixed or updated, so a stale list is not
+    treated as "no changes".
+    """
+    if not analyses:
         return False
     for analysis in analyses:
-        if not isinstance(analysis, dict):
-            continue
-        if str(analysis.get("commit_sha") or "") == commit_sha:
-            return True
-    return False
+        sha = str(analysis.get("commit_sha") or "")
+        results = _analysis_results_count(analysis)
+        if not sha or results is None:
+            return False
+        category = str(analysis.get("category") or "")
+        matched = [alert for alert in after if _instance_commit(alert) == sha and _same_category(alert, category)]
+        if results > 0 and not matched:
+            return False
+        for previous in before:
+            if _state(previous) != "open" or not _same_category(previous, category):
+                continue
+            number = previous.get("number")
+            current = next((alert for alert in after if alert.get("number") == number), None)
+            if current is None:
+                return False
+            if _state(current) == "open" and _instance_commit(current) != sha:
+                return False
+    return True
 
 
 def cmd_capture(args: argparse.Namespace) -> int:
@@ -409,17 +507,51 @@ def cmd_wait(args: argparse.Namespace) -> int:
         print("::warning::Missing repository or commit SHA; skipping wait")
         return 0
 
+    before: list[Alert] = []
+    if getattr(args, "before", None):
+        before = load_snapshot(args.before)
+
+    previous_signature: AlertSignature | None = None
+    saw_forbidden = False
     for attempt in range(1, attempts + 1):
-        if _analysis_ready(repository, commit_sha):
-            print(f"Code Scanning analysis for {commit_sha[:12]} is available (attempt {attempt})")
-            return 0
+        analyses = _analyses_for_commit(repository, commit_sha)
+        fetched: AlertFetch | None = None
+        if analyses:
+            fetched = fetch_code_scanning_alerts(repository)
+        reflected = bool(analyses and fetched is not None and fetched.status == "ok" and scan_reflected(before, fetched.alerts, analyses))
+        if fetched is not None and fetched.status == "forbidden":
+            saw_forbidden = True
+            previous_signature = None
+            print(f"::warning::Code Scanning alerts API returned 403 (attempt {attempt})")
+        elif fetched is not None and fetched.status == "absent":
+            previous_signature = None
+            print(f"Code Scanning alerts API returned 404 (attempt {attempt})")
+        elif reflected and fetched is not None:
+            signature = _alert_signature(fetched.alerts)
+            if signature == previous_signature:
+                print(
+                    f"Code Scanning alerts for {commit_sha[:12]} are visible "
+                    f"(attempt {attempt}, analyses={len(analyses or [])}, results={_results_label(analyses or [])}, alerts={len(fetched.alerts)})"
+                )
+                return 0
+            previous_signature = signature
+            print(f"Code Scanning alerts for {commit_sha[:12]} changed; waiting for the list to settle (attempt {attempt})")
+        else:
+            previous_signature = None
+            if analyses and fetched is not None and fetched.status == "ok":
+                print(
+                    f"Code Scanning analysis for {commit_sha[:12]} has {_results_label(analyses)} result(s); "
+                    f"alert list does not match that analysis yet (attempt {attempt})"
+                )
+            else:
+                print(f"Code Scanning analysis for {commit_sha[:12]} is not listed yet (attempt {attempt})")
         if attempt < attempts:
             time.sleep(interval)
 
-    print(
-        "::warning::Code Scanning analysis was not visible within the retry limit; "
-        "Slack change notifications will be skipped for this run"
-    )
+    if saw_forbidden:
+        print("::warning::Code Scanning alerts API returned 403; Slack change notifications will be skipped for this run")
+    else:
+        print("::warning::Code Scanning alerts were not visible within the retry limit; Slack change notifications will be skipped for this run")
     # Non-zero signals caller to skip comparison, but must not fail CodeQL.
     return 2
 
@@ -506,9 +638,10 @@ def build_parser() -> argparse.ArgumentParser:
     capture.add_argument("--repository")
     capture.set_defaults(func=cmd_capture)
 
-    wait = sub.add_parser("wait", help="Wait for Code Scanning analysis for this commit")
+    wait = sub.add_parser("wait", help="Wait until this commit's alerts are listed")
     wait.add_argument("--repository")
     wait.add_argument("--commit-sha")
+    wait.add_argument("--before", help="Pre-analysis snapshot. Open alerts in it must be updated or fixed before wait returns.")
     wait.add_argument("--attempts", type=int, default=DEFAULT_WAIT_ATTEMPTS)
     wait.add_argument("--interval", type=float, default=DEFAULT_WAIT_INTERVAL_SECONDS)
     wait.set_defaults(func=cmd_wait)
