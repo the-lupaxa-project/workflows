@@ -25,7 +25,7 @@ import sys
 import time
 import urllib.request
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, NoReturn
 from urllib.error import HTTPError, URLError
@@ -159,7 +159,7 @@ def parse_iso8601(value: str) -> datetime | None:
         value = value[:-1] + "+00:00"
 
     try:
-        return datetime.fromisoformat(value).astimezone(timezone.utc)
+        return datetime.fromisoformat(value).astimezone(UTC)
     except ValueError:
         return None
 
@@ -441,7 +441,7 @@ def run_created_at(run: Run) -> datetime:
     if created_at:
         return created_at
 
-    return datetime.fromtimestamp(0, timezone.utc)
+    return datetime.fromtimestamp(0, UTC)
 
 
 def artifact_created_at(artifact: Artifact) -> datetime:
@@ -450,7 +450,7 @@ def artifact_created_at(artifact: Artifact) -> datetime:
     if created_at:
         return created_at
 
-    return datetime.fromtimestamp(0, timezone.utc)
+    return datetime.fromtimestamp(0, UTC)
 
 
 def run_id_as_int(run: Run) -> int | None:
@@ -1086,7 +1086,7 @@ def process_workflow_runs(
 ) -> tuple[list[ActionRow], WorkflowTotals, dict[str, Any], set[int]]:
     runs = fetch_all_workflow_runs(repo, token, api_stats, config)
     total_runs = len(runs)
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     cutoff = now - timedelta(days=config.retention_days)
     current_workflow_paths: set[str] = set()
 
@@ -1197,7 +1197,7 @@ def process_artifacts(
         }
 
     artifacts = fetch_all_artifacts(repo, token, api_stats, config)
-    artifact_cutoff = datetime.now(timezone.utc) - timedelta(days=config.artifact_retention_days)
+    artifact_cutoff = datetime.now(UTC) - timedelta(days=config.artifact_retention_days)
 
     artifact_actions: list[ActionRow] = []
     artifact_delete_count = 0

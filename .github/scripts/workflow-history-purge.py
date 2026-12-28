@@ -20,7 +20,7 @@ import time
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any, NoReturn
 from urllib.error import HTTPError, URLError
 
@@ -597,7 +597,7 @@ def run_delete(repo: str, token: str, current_run_id: str, config: dict[str, Any
 
 def print_summary(repo: str, config: dict[str, Any], stats: Stats, started: datetime) -> None:
     """Print the final purge summary."""
-    elapsed = datetime.now(timezone.utc) - started
+    elapsed = datetime.now(UTC) - started
 
     log("")
     log(f"{EMOJI_SUMMARY} Summary")
@@ -620,7 +620,7 @@ def main() -> None:
     """Run the workflow history purge."""
     repo, token, current_run_id = required_runtime_context()
     config = read_config_from_env()
-    started = datetime.now(timezone.utc)
+    started = datetime.now(UTC)
     stats = Stats()
 
     if int(config_value(config, "Verbosity")) != 0:

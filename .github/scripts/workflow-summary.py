@@ -18,7 +18,7 @@ import sys
 import time
 import urllib.request
 from collections.abc import Iterable
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import (
     Any,
@@ -138,7 +138,7 @@ def ordinal_suffix(day: int) -> str:
 
 def build_human_timestamp() -> str:
     """Return the current UTC time in a human-readable display format."""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     day = now.day
 
     return (
