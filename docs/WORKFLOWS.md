@@ -433,7 +433,7 @@ dependencies before executing a standard quality pipeline consisting of linting,
 | Input             | Description                                                       |
 | :---------------- | :---------------------------------------------------------------- |
 | `paths`           | Comma-separated list of project directories or files to validate. |
-| `python_versions` | Comma-separated list of Python versions to test.                  |
+| `python-versions` | JSON array of Python versions to test.                            |
 
 ### Example
 
@@ -472,7 +472,7 @@ is missing), then runs the install and CI Make targets with
 
 | Input              | Description                                                                 | Default               |
 | :----------------- | :-------------------------------------------------------------------------- | :-------------------- |
-| `python-versions`  | JSON array of Python versions to test.                                      | `["3.10", …, "3.14"]` |
+| `python-versions`  | JSON array of Python versions to test.                                      | `["3.11", …, "3.15"]` |
 | `install-target`   | Make target that installs development dependencies.                         | `python-install-dev`  |
 | `ci-target`        | Make target that runs lint, type checks, and tests.                         | `python-check`        |
 
@@ -639,21 +639,23 @@ Executes Continuous Integration using the repository's Makefile, intended for
 projects that use [makefile-skills](https://github.com/lupaxa-developers-toolbox/makefile-skills)
 Rust targets.
 
-The workflow installs the stable Rust toolchain with Clippy, ensures makefile-skills
-are present (`make init` when `.makefiles/` is missing), then runs `make rust-check`
-(`cargo clippy` and `cargo test`).
+The workflow installs the requested Rust toolchain with Clippy (`stable` by default),
+ensures makefile-skills are present (`make init` when `.makefiles/` is missing),
+then runs `make rust-check` (`cargo clippy` and `cargo test`).
 
 [Rust Linter](#rust-linter) remains the rustfmt and Clippy workflow. This workflow runs Clippy through the makefile target, then the tests. It does not run `cargo fmt`.
 
 ### Features
 
-- One job on the stable toolchain. There is no version matrix.
+- One job on the requested toolchain. There is no version matrix.
 - Clones makefile-skills into `.makefiles/` when needed.
 - Runs `rust-check`. There is no install target and no overridable CI target.
 
 ### Inputs
 
-This workflow has no inputs.
+| Input       | Description                                      | Default  |
+| :---------- | :----------------------------------------------- | :------- |
+| `toolchain` | Rust toolchain to install.                       | `stable` |
 
 ### Example
 
@@ -666,7 +668,7 @@ jobs:
 ### Notes
 
 - Callers need a root `Makefile` that supports `make init` and `rust-check`.
-- `get-language-versions` has no Rust source, so the toolchain stays `stable`.
+- `get-language-versions` has no Rust source, so the default toolchain is `stable`.
 
 [↑ Back to Contents](#contents)
 
@@ -752,7 +754,7 @@ jobs:
 
 ## Go Linter
 
-Lints a Go module with [golangci-lint](https://golangci-lint.run/) v2.15.0.
+Lints a Go module with [golangci-lint](https://golangci-lint.run/) v2.16.0.
 `golangci-lint fmt --diff` fails when files are not formatted (gofmt, unless
 the module config selects other formatters). `golangci-lint run` then runs
 the default linters: errcheck, govet, ineffassign, staticcheck, and unused.
@@ -1286,21 +1288,21 @@ jobs:
 ### Notes
 
 The job fails immediately when neither `mkdocs.yml` nor `mkdocs.yaml` is in the repository root.
-If a `requirements.txt` is present it is installed; otherwise the workflow installs `mkdocs` and `mkdocs-material`.
+If a `requirements.txt` is present it is installed; otherwise the workflow installs `mkdocs==1.6.1` and `mkdocs-material==9.8.3`.
 A PyPI failure is annotated as an infrastructure problem, not a documentation failure.
 A failed Pages cleanup does not stop the deploy.
 
 ## MkDocs Site Validator
 
-Validates MkDocs documentation sites without publishing. Performs a strict MkDocs build and optionally runs `markdownlint-cli` against documentation sources.
+Validates MkDocs documentation sites without publishing. Performs a strict MkDocs build and optionally runs `markdownlint-cli2` against documentation sources.
 
 ### Features
 
 - Requires `mkdocs.yml` or `mkdocs.yaml` in the repository root.
 - Python environment setup.
-- Dependency installation (`requirements.txt` when present, otherwise MkDocs defaults). A PyPI failure is annotated as an infrastructure problem.
+- Dependency installation (`requirements.txt` when present, otherwise `mkdocs==1.6.1` and `mkdocs-material==9.8.3`). A PyPI failure is annotated as an infrastructure problem.
 - Strict MkDocs build (`mkdocs build --strict`).
-- Optional Markdown linting. An npm registry failure while installing `markdownlint-cli` is annotated as an infrastructure problem.
+- Optional Markdown linting. An npm registry failure while installing `markdownlint-cli2` is annotated as an infrastructure problem.
 
 ### Inputs
 
@@ -1310,7 +1312,7 @@ Validates MkDocs documentation sites without publishing. Performs a strict MkDoc
 | `lint-markdown`           | Run markdownlint after a successful build (default: `true`).     |
 | `markdown-glob`           | Glob passed to markdownlint (default: `mkdocs/**/*.md`).         |
 | `markdownlint-config`     | Path to markdownlint config (default: `.markdownlint.yml`).      |
-| `markdownlint-cli-version`| `markdownlint-cli` version to install.                           |
+| `markdownlint-cli-version`| `markdownlint-cli2` version to install.                          |
 | `node-version`            | Node.js version used for markdownlint (default: `24`).           |
 
 ### Example

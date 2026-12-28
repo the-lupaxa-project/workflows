@@ -48,7 +48,7 @@ permissions:
 
 jobs:
   reusable-makefile-linter:
-    name: Reusable Makefile Linter
+    name: Makefile Linter
     runs-on: ubuntu-latest
 
     steps:

@@ -28,9 +28,9 @@ on:
         type: string
 
       markdownlint-cli-version:
-        description: "markdownlint-cli package version to install"
+        description: "markdownlint-cli2 package version to install"
         required: false
-        default: "0.45.0"
+        default: "0.25.0"
         type: string
 
       node-version:
@@ -76,7 +76,7 @@ jobs:
               exit 1
             fi
           else
-            if ! python -m pip install mkdocs mkdocs-material; then
+            if ! python -m pip install "mkdocs==1.6.1" "mkdocs-material==9.8.3"; then
               echo "::error::Could not install MkDocs. PyPI may be unavailable. This is not a documentation failure; retry later."
               exit 1
             fi
@@ -101,14 +101,14 @@ jobs:
         run: |
           set -euo pipefail
 
-          if ! npm install --global "markdownlint-cli@${MARKDOWNLINT_CLI_VERSION}"; then
-            echo "::error::Could not install markdownlint-cli. The npm registry may be unavailable. This is not a documentation failure; retry later."
+          if ! npm install --global "markdownlint-cli2@${MARKDOWNLINT_CLI_VERSION}"; then
+            echo "::error::Could not install markdownlint-cli2. The npm registry may be unavailable. This is not a documentation failure; retry later."
             exit 1
           fi
 
           if [ -f "${MARKDOWNLINT_CONFIG}" ]; then
-            markdownlint "${MARKDOWN_GLOB}" --config "${MARKDOWNLINT_CONFIG}"
+            markdownlint-cli2 --config "${MARKDOWNLINT_CONFIG}" "${MARKDOWN_GLOB}"
           else
-            echo "No ${MARKDOWNLINT_CONFIG} found; running markdownlint with default rules."
-            markdownlint "${MARKDOWN_GLOB}"
+            echo "No ${MARKDOWNLINT_CONFIG} found; running markdownlint-cli2 with discovered or default rules."
+            markdownlint-cli2 "${MARKDOWN_GLOB}"
           fi

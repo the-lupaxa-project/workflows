@@ -1,4 +1,4 @@
-name: Reusable Python linter
+name: Reusable Python Linter
 
 on:
   workflow_call:

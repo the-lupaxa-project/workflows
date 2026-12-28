@@ -43,6 +43,14 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
+      - name: Checkout Workflows Repository
+        if: ${{ inputs.slack_notifications }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: the-lupaxa-project/workflows
+          ref: ${{ job.workflow_sha }}
+          path: lupaxa-workflows
+
       - name: Prepare CodeQL Slack Helper
         if: ${{ inputs.slack_notifications }}
         continue-on-error: true
@@ -51,21 +59,22 @@ jobs:
           HELPER="${RUNNER_TEMP}/codeql-slack-notify.py"
           if [ -f "${GITHUB_WORKSPACE}/.github/scripts/codeql-slack-notify.py" ]; then
             cp "${GITHUB_WORKSPACE}/.github/scripts/codeql-slack-notify.py" "${HELPER}"
+          elif [ -f "${GITHUB_WORKSPACE}/lupaxa-workflows/.github/scripts/codeql-slack-notify.py" ]; then
+            cp "${GITHUB_WORKSPACE}/lupaxa-workflows/.github/scripts/codeql-slack-notify.py" "${HELPER}"
           else
-            curl -fsSL \
-              "https://raw.githubusercontent.com/the-lupaxa-project/workflows/master/.github/scripts/codeql-slack-notify.py" \
-              -o "${HELPER}"
+            echo "::warning::CodeQL Slack helper not found in the caller or the workflows checkout"
+            exit 0
           fi
           chmod +x "${HELPER}"
 
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@17783bfb99b07f70fae080b654aed0c514057477  # v2.23.3
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c  # v4.39.7
         with:
           languages: ${{ inputs.languages }}
           queries: +security-and-quality
 
       - name: Autobuild Project
-        uses: github/codeql-action/autobuild@17783bfb99b07f70fae080b654aed0c514057477  # v2.23.3
+        uses: github/codeql-action/autobuild@536ab0cf61cdc964bbc218ac93b5274e7c297b2c  # v4.39.7
 
       - name: Capture Existing CodeQL Alerts
         if: ${{ inputs.slack_notifications }}
@@ -96,7 +105,7 @@ jobs:
 
       - name: Run CodeQL Analysis
         id: codeql-analyze
-        uses: github/codeql-action/analyze@17783bfb99b07f70fae080b654aed0c514057477  # v2.23.3
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c  # v4.39.7
 
       - name: Notify Slack of CodeQL Alert Changes
         if: ${{ inputs.slack_notifications && success() }}

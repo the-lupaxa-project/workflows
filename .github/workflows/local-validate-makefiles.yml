@@ -40,7 +40,7 @@ jobs:
     with:
       check_conventions: true
       # tests/ holds intentional bad fixtures for the makefile-linter suite
-      exclude_files: "^site/|^mkdocs/|^\\.makefiles/|^tests/"
+      exclude_files: "^mkdocs/|^tests/"
 
   generate-workflow-summary:
     name: Generate Workflow Summary

@@ -43,7 +43,7 @@ jobs:
           cache-dependency-path: ${{ inputs.working-directory }}/go.sum
 
       - name: Install golangci-lint
-        run: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.15.0
+        run: go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
 
       - name: Check Go Formatting
         run: golangci-lint fmt --diff --color never

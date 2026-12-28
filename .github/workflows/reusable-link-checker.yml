@@ -10,7 +10,7 @@ on:
         default: "default"
 
       whitelist:
-        description: "Comma-separated list of files or regex patterns to whitelist"
+        description: "Comma-separated list of URLs to ignore"
         required: false
         type: string
 
@@ -23,7 +23,6 @@ on:
         description: "Comma-separated list of files or regex patterns to exclude"
         required: false
         type: string
-        default: "^\\.venv/,^venv/,^site/,^\\.makefiles/,^cursor-docs/,\\.egg-info/,^\\.superpowers/,^\\.cursor/"
 
       report_only:
         description: "Generate a report but do not fail the build"
@@ -62,7 +61,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
 
       - name: Set Up Ruby 3.4
-        uses: ruby/setup-ruby@d04e0ade5751d863a3a446549819cebffb0a6973  # v1.349.0
+        uses: ruby/setup-ruby@34b365e1e32b15356c6b9ac5c747c8bcfc9ffd5b  # v1.353.0
         with:
           ruby-version: "3.4"
 

@@ -7,7 +7,7 @@ on:
         description: "JSON array of Python versions to test against"
         required: false
         type: string
-        default: '["3.10","3.11","3.12","3.13","3.14"]'
+        default: '["3.11","3.12","3.13","3.14","3.15"]'
 
       paths:
         description: "Comma-separated list of Python files and/or directories to validate"
@@ -68,7 +68,7 @@ jobs:
       - name: Install Development Tooling
         run: |
           # Pin tooling so CI does not drift when unpinned latest releases change defaults.
-          python -m pip install "ruff==0.16.0" "mypy==1.19.1" "pytest==9.0.2"
+          python -m pip install "ruff==0.17.8" "mypy==2.5.0" "pytest==9.2.0"
 
       - name: Expand Paths
         id: expand_paths

@@ -7,25 +7,35 @@ on:
         description: "Comma-separated list of files or regex patterns to include"
         required: false
         type: string
-        default: ""
 
       exclude_files:
         description: "Comma-separated list of files or regex patterns to exclude"
         required: false
         type: string
-        default: ""
 
       report_only:
-        description: "Do not fail the build even if errors occur"
+        description: "Generate a report but do not fail the build"
         required: false
-        type: string
-        default: "false"
+        type: boolean
+        default: false
 
       show_errors:
-        description: "Show detailed error output"
+        description: "Show detailed errors"
         required: false
-        type: string
-        default: "true"
+        type: boolean
+        default: true
+
+      show_skipped:
+        description: "Show skipped files (mapped to SHOW_FILTERED for the CICD pipeline)"
+        required: false
+        type: boolean
+        default: false
+
+      no_color:
+        description: "Disable coloured output"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -45,6 +55,8 @@ jobs:
           EXCLUDE_FILES: ${{ inputs.exclude_files }}
           REPORT_ONLY: ${{ inputs.report_only }}
           SHOW_ERRORS: ${{ inputs.show_errors }}
+          SHOW_FILTERED: ${{ inputs.show_skipped }}
+          NO_COLOR: ${{ inputs.no_color }}
         run: |
           bash -s -- "https://raw.githubusercontent.com/lupaxa-cicd-toolbox/shellcheck/master/src/pipeline.sh" <<'RUN_REMOTE_PIPELINE'
             # Download a CICD Toolbox pipeline.sh and run it.

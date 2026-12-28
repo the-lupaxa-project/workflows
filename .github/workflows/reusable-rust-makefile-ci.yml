@@ -2,6 +2,12 @@ name: Reusable Rust CI via Make
 
 on:
   workflow_call:
+    inputs:
+      toolchain:
+        description: "Rust toolchain to install (for example stable)."
+        required: false
+        type: string
+        default: "stable"
 
 permissions:
   contents: read
@@ -18,7 +24,7 @@ jobs:
       - name: Set Up Rust
         uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410  # v2.0.2
         with:
-          toolchain: stable
+          toolchain: ${{ inputs.toolchain }}
           components: clippy
 
       - name: Show Rust Version
