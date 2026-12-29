@@ -12,9 +12,13 @@ updates:
         patterns:
           - "*"
         update-types:
-          - "major"
           - "minor"
           - "patch"
+      github-actions-major:
+        patterns:
+          - "*"
+        update-types:
+          - "major"
     open-pull-requests-limit: 10
     commit-message:
       prefix: "chore:"

@@ -1353,11 +1353,10 @@ GitHub's built-in compare control for diffs. Bodies:
 - stable `> 0.1.0` and `< 1.0.0` → `Incremental Release.`
 - stable `> 1.0.0` → `Incremental Production Release.`
 - `vX.Y.Z-rcN` → `Release Candidate N.` (e.g. `v1.2.3-rc2` → `Release Candidate 2.`)
-- `vX.Y.Z-draftN` → `Draft Release N.`
 - `vX.Y.Z-devN` → `Development Release N.`
 - otherwise empty (e.g. below `0.1.0`)
 
-Suffix tags (`-rc` / `-draft` / `-dev`) take precedence over the stable
+Suffix tags (`-rc` / `-dev`) take precedence over the stable
 milestone / incremental rules. Callers choose the release mode through the
 `draft` and `prerelease` inputs.
 
@@ -1365,7 +1364,7 @@ milestone / incremental rules. Callers choose the release mode through the
 
 - Automatic version detection.
 - Fixed milestone / incremental / suffix release bodies (no commit dump).
-- Draft releases (mutable until published — recommended with immutable releases).
+- Draft releases (mutable until published). A new GitHub Action uses `draft: true` on the first stable `vX.Y.Z` release so the Marketplace listing can be published in the UI.
 - Pre-release support.
 - Custom release names.
 - Optional GitHub token.
@@ -1383,17 +1382,16 @@ milestone / incremental rules. Callers choose the release mode through the
 
 | Mode        | `draft` | `prerelease` | Typical tag pattern   | Purpose                                       |
 | :---------- | :-----: | :----------: | :-------------------- | :-------------------------------------------- |
-| Draft       | `true`  | `false`      | `v1.2.3-draft1`       | Review notes/assets before publishing.        |
+| Draft       | `true`  | `false`      | `v1.2.3`              | New GitHub Action Marketplace listing.        |
 | Test / RC   | `false` | `true`       | `v1.2.3-rc1`          | Published pre-release for integration checks. |
 | Stable      | `false` | `false`      | `v1.2.3`              | Final published release.                      |
 
 In this repository the local callers are:
 
-| Local workflow                     | Mode   | Trigger                                                                 |
-| :--------------------------------- | :----- | :---------------------------------------------------------------------- |
-| `local-generate-draft-release.yml` | Draft  | Tag `vX.Y.Z-draftN`, or manual `workflow_dispatch` with an existing tag |
-| `local-generate-test-release.yml`  | Test   | Tag `vX.Y.Z-rcN`                                                        |
-| `local-generate-release.yml`       | Stable | Tag `vX.Y.Z` (excludes `-rc` and `-draft` suffixes)                     |
+| Local workflow                     | Mode   | Trigger                                              |
+| :--------------------------------- | :----- | :--------------------------------------------------- |
+| `local-generate-test-release.yml`  | Test   | Tag `vX.Y.Z-rcN`                                     |
+| `local-generate-release.yml`       | Stable | Tag `vX.Y.Z` (excludes `-rc` suffixes)               |
 
 ### Additional Permissions
 
@@ -1443,11 +1441,9 @@ jobs:
 
 ### Notes
 
--   If no tag is supplied, the workflow automatically determines the version from the triggering Git reference.
--   Draft releases remain editable until published. Prefer draft or `-rc` tags before a stable release when
-    [immutable releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases)
-    are enabled: publishing locks the release, and deleting it permanently prevents reusing that tag name.
--   Recommended sequence: push `vX.Y.Z-rc1` (test), then either create a draft for `vX.Y.Z` and publish it, or push the stable `vX.Y.Z` tag when ready.
+- If no tag is supplied, the workflow automatically determines the version from the triggering Git reference.
+- Draft releases remain editable until published. A new GitHub Action sets `draft: true` on the stable release so the Marketplace checkbox can be ticked in the UI before publish. After that listing exists, stable releases publish immediately.
+- Recommended sequence: push `vX.Y.Z-rc1` (test), then push the stable `vX.Y.Z` tag when ready.
 
 ## Python Dependency Updater
 

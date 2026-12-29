@@ -110,8 +110,7 @@ jobs:
       # Default empty body (GitHub UI has compare). Special cases (always end with .):
       # 0.1.0 → Initial Release.; 1.0.0 → Initial Production Release.;
       # (0.1.0, 1.0.0) → Incremental Release.; >1.0.0 → Incremental Production Release.;
-      # *-rcN → Release Candidate N.; *-draftN → Draft Release N.;
-      # *-devN → Development Release N.
+      # *-rcN → Release Candidate N.; *-devN → Development Release N.
       - name: Determine Release Body
         id: release-body
         env:
@@ -130,8 +129,6 @@ jobs:
 
           if [[ "${VERSION}" =~ -rc([0-9]+)$ ]]; then
             BODY="Release Candidate ${BASH_REMATCH[1]}."
-          elif [[ "${VERSION}" =~ -draft([0-9]+)$ ]]; then
-            BODY="Draft Release ${BASH_REMATCH[1]}."
           elif [[ "${VERSION}" =~ -dev([0-9]+)$ ]]; then
             BODY="Development Release ${BASH_REMATCH[1]}."
           elif [ "${VERSION}" = "0.1.0" ]; then

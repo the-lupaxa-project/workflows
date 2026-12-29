@@ -84,11 +84,10 @@ diffs. Bodies end with a period:
 | stable `> 0.1.0` and `< 1.0.0` | `Incremental Release.`            |
 | stable `> 1.0.0`               | `Incremental Production Release.` |
 | `*-rcN`                        | `Release Candidate N.`            |
-| `*-draftN`                     | `Draft Release N.`                |
 | `*-devN`                       | `Development Release N.`          |
 | otherwise                      | empty                             |
 
-Suffix tags (`-rc` / `-draft` / `-dev`) take precedence. Full details:
+Suffix tags (`-rc` / `-dev`) take precedence. Full details:
 [WORKFLOWS.md — GitHub Release Generator](docs/WORKFLOWS.md#github-release-generator).
 
 ### Makefile Continuous Integration
