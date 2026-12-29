@@ -35,6 +35,7 @@ from a comprehensive CI/CD platform.
 - [Design Principles](#design-principles)
 - [Standard Validation Interface](#standard-validation-interface)
 - [Repository Quality](#repository-quality)
+- [Continuous Integration](#continuous-integration)
 - [Language Analysis](#language-analysis)
 - [Security](#security)
 - [Documentation](#documentation)
@@ -430,10 +431,10 @@ dependencies before executing a standard quality pipeline consisting of linting,
 
 ### Inputs
 
-| Input             | Description                                                       |
-| :---------------- | :---------------------------------------------------------------- |
-| `paths`           | Comma-separated list of project directories or files to validate. |
-| `python-versions` | JSON array of Python versions to test.                            |
+| Input             | Description                                                       | Default               |
+| :---------------- | :---------------------------------------------------------------- | :-------------------- |
+| `paths`           | Comma-separated list of project directories or files to validate. | —                     |
+| `python-versions` | JSON array of Python versions to test.                            | `["3.11", …, "3.15"]` |
 
 ### Example
 
@@ -447,8 +448,8 @@ jobs:
 
 ### Notes
 
-This workflow installs project dependencies automatically before running Ruff, mypy and pytest. If a `tests/` directory exists, the project's test suite is
-executed automatically.
+This workflow installs project dependencies, then installs `ruff==0.17.8`, `mypy==2.5.0`, and `pytest==9.2.0` before running those tools on `paths`.
+pytest runs only when `tests/` contains files named `test_*.py` or `*_test.py`. A `tests/` tree with only non-Python suites is skipped.
 
 ## Python Continuous Integration (Make)
 
@@ -1123,6 +1124,7 @@ Unlike the validation workflows, Code Analysis uses GitHub's native Code Scannin
 | Secret                     | Description                                                          | Required |
 | :------------------------- | :------------------------------------------------------------------- | :------- |
 | `SLACK_CODEQL_WEBHOOK_URL` | Slack Incoming Webhook URL for CodeQL alert lifecycle notifications. | No       |
+| `slack_webhook_url`        | Optional alias for `SLACK_CODEQL_WEBHOOK_URL`.                       | No       |
 
 Notifications are sent only when `slack_notifications` is `true`, the webhook
 secret is present, and the workflow is analysing the repository default branch.
@@ -1131,7 +1133,8 @@ CodeQL.
 
 Callers **must pass `SLACK_CODEQL_WEBHOOK_URL` explicitly**. `secrets: inherit`
 does not work across organisations, and most Lupaxa repos call this reusable
-workflow from a different org than `the-lupaxa-project`.
+workflow from a different org than `the-lupaxa-project`. Prefer
+`SLACK_CODEQL_WEBHOOK_URL` over the `slack_webhook_url` alias.
 
 ### Additional Permissions
 
@@ -1306,14 +1309,14 @@ Validates MkDocs documentation sites without publishing. Performs a strict MkDoc
 
 ### Inputs
 
-| Input                     | Description                                                      |
-| :------------------------ | :--------------------------------------------------------------- |
-| `python-version`          | Python version used during the build.                            |
-| `lint-markdown`           | Run markdownlint after a successful build (default: `true`).     |
-| `markdown-glob`           | Glob passed to markdownlint (default: `mkdocs/**/*.md`).         |
-| `markdownlint-config`     | Path to markdownlint config (default: `.markdownlint.yml`).      |
-| `markdownlint-cli-version`| `markdownlint-cli2` version to install.                          |
-| `node-version`            | Node.js version used for markdownlint (default: `24`).           |
+| Input                      | Description                                                      |
+| :------------------------- | :--------------------------------------------------------------- |
+| `python-version`           | Python version used during the build (default: `3.13`).          |
+| `lint-markdown`            | Run markdownlint after a successful build (default: `true`).     |
+| `markdown-glob`            | Glob passed to markdownlint (default: `mkdocs/**/*.md`).         |
+| `markdownlint-config`      | Path to markdownlint config (default: `.markdownlint.yml`).      |
+| `markdownlint-cli-version` | `markdownlint-cli2` version to install (default: `0.25.0`).      |
+| `node-version`             | Node.js version used for markdownlint (default: `24`).           |
 
 ### Example
 
@@ -1600,10 +1603,10 @@ experience while encouraging community participation.
 
 ### Inputs
 
-| Input           | Description                                    |
-| :-------------- | :--------------------------------------------- |
-| `issue_message` | Welcome message posted to first Issues.        |
-| `pr_message`    | Welcome message posted to first Pull Requests. |
+| Input           | Description                                    | Default                                                                                          |
+| :-------------- | :--------------------------------------------- | :----------------------------------------------------------------------------------------------- |
+| `issue-message` | Welcome message posted to first Issues.        | `Thank you for raising your first issue - all contributions to this project are welcome!`        |
+| `pr-message`    | Welcome message posted to first Pull Requests. | `Thank you for raising your first pull request - all contributions to this project are welcome!` |
 
 ### Required Secrets
 
@@ -1640,7 +1643,25 @@ repository policy.
 - Custom notification messages.
 - Configurable labels.
 - Label-based exemptions.
-- Optional Slack notifications.
+
+### Inputs
+
+| Input                      | Description                                                                 | Default                                                                                                                                  |
+| :------------------------- | :-------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------- |
+| `stale-issue-message`      | Message when an issue becomes stale.                                        | `This issue is stale because it has been open 30 days with no activity. Remove stale label or comment or this will be closed in 5 days.` |
+| `close-issue-message`      | Message when an issue is closed as stale.                                   | `This issue was closed because it has been stalled for 5 days with no activity.`                                                         |
+| `days-before-issue-stale`  | Number of days before an issue is marked stale.                             | `30`                                                                                                                                     |
+| `days-before-issue-close`  | Number of days after staleness before an issue is closed.                   | `5`                                                                                                                                      |
+| `stale-issue-label`        | Label applied to stale issues.                                              | `state: stale`                                                                                                                           |
+| `close-issue-label`        | Label applied to issues closed due to staleness.                            | `resolution: closed`                                                                                                                     |
+| `exempt-issue-labels`      | Comma-separated list of labels that exempt issues from staleness.           | `state: blocked,state: keep`                                                                                                             |
+| `stale-pr-message`         | Message when a pull request becomes stale.                                  | `This PR is stale because it has been open 45 days with no activity. Remove stale label or comment or this will be closed in 10 days.`   |
+| `close-pr-message`         | Message when a pull request is closed as stale.                             | `This PR was closed because it has been stalled for 10 days with no activity.`                                                           |
+| `days-before-pr-stale`     | Number of days before a pull request is marked stale.                       | `45`                                                                                                                                     |
+| `days-before-pr-close`     | Number of days after staleness before a pull request is closed.             | `10`                                                                                                                                     |
+| `stale-pr-label`           | Label applied to stale pull requests.                                       | `state: stale`                                                                                                                           |
+| `close-pr-label`           | Label applied to pull requests closed due to staleness.                     | `resolution: closed`                                                                                                                     |
+| `exempt-pr-labels`         | Comma-separated list of labels that exempt pull requests from staleness.    | `state: blocked,state: keep`                                                                                                             |
 
 ### Additional Permissions
 
@@ -1660,6 +1681,7 @@ jobs:
 ### Notes
 
 The workflow is built on GitHub's official `actions/stale` action while exposing a consistent configuration model across repositories.
+The reusable job declares an optional `slack_webhook_url` secret and does not use it. Callers that want Slack results should add Workflow Notifier.
 
 ## Workflow Summary
 
@@ -1674,11 +1696,13 @@ Generates concise Markdown summaries of GitHub Actions workflow runs and optiona
 
 ### Inputs
 
-| Input                     | Description                     |
-| :------------------------ | :------------------------------ |
-| `ignore_jobs`             | Jobs excluded from the summary. |
-| `upload_artifact`         | Upload the generated report.    |
-| `artifact_retention_days` | Artifact retention period.      |
+| Input                     | Description                                                     | Default |
+| :------------------------ | :-------------------------------------------------------------- | :------ |
+| `ignore_jobs`             | Jobs excluded from the summary.                                 | `""`    |
+| `upload_artifact`         | Upload the generated report.                                    | `true`  |
+| `artifact_retention_days` | Artifact retention period.                                      | `90`    |
+| `api_retries`             | Number of retries for transient GitHub API failures.            | `"3"`   |
+| `jobs_to_fetch`           | Number of workflow jobs to fetch per GitHub API page.           | `"100"` |
 
 ### Additional Permissions
 
@@ -1709,12 +1733,13 @@ Sends configurable Slack notifications summarising GitHub Actions workflow execu
 
 ### Inputs
 
-| Input                    | Description                                              |
-| :----------------------- | :------------------------------------------------------- |
-| `notify_on_results`      | Workflow results that should trigger a notification.     |
-| `include_jobs`           | Include individual job results in the notification.      |
-| `include_commit_message` | Include the triggering commit message.                   |
-| `ignore_jobs`            | Comma-separated list of jobs to exclude from the report. |
+| Input                    | Description                                              | Default  |
+| :----------------------- | :------------------------------------------------------- | :------- |
+| `notify_on_results`      | Workflow results that should trigger a notification.     | `all`    |
+| `include_jobs`           | Include individual job results in the notification.      | `true`   |
+| `include_commit_message` | Include the triggering commit message.                   | `true`   |
+| `ignore_jobs`            | Comma-separated list of jobs to exclude from the report. | `""`     |
+| `api_retries`            | Number of retries for transient GitHub API failures.     | `"3"`    |
 
 ### Additional Permissions
 
